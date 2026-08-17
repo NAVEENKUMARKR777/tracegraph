@@ -1,6 +1,10 @@
-# Production image: builds the static bundle and serves it with nginx. Used for container-based
-# hosting (Fly.io, Render, Railway, etc). For Vercel/Netlify, deploy this directory directly
-# instead — they build with `npm run build` and serve `dist/` natively, no Dockerfile needed.
+# Alternative production image: builds the static bundle and serves it with nginx, for
+# container-based hosts that let you fix the listen port (e.g. Fly.io's fly.toml
+# internal_port). NOT what the Railway deploy in this repo uses — Railway's Railpack builder
+# runs `npm run build` + `npm run start` directly (see web/package.json and web/railway.json),
+# which respects Railway's dynamically-assigned $PORT; nginx here listens on a fixed port 80,
+# which platforms that require binding the app to a runtime-assigned port won't route to.
+# For Vercel/Netlify, deploy this directory directly instead — no Dockerfile needed there either.
 FROM node:20-alpine AS build
 WORKDIR /app
 COPY package.json ./

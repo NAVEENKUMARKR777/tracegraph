@@ -57,6 +57,7 @@ services:
   web:
     build:
       context: ./web
+      dockerfile: Dockerfile.dev
     environment:
       VITE_API_URL: http://localhost:4000
     ports:
