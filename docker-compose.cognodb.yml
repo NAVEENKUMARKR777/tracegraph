@@ -1,0 +1,14 @@
+# Override that points `server` at real CognoDB Cloud instead of the bundled local Neo4j
+# container, using the credentials in .env (see .env.example). The `db` service and its
+# healthcheck dependency are removed since nothing needs it in this mode.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.cognodb.yml up --build
+#   docker compose -f docker-compose.yml -f docker-compose.cognodb.yml run --rm server npm run seed
+services:
+  server:
+    environment:
+      NEO4J_URI: ${NEO4J_URI}
+      NEO4J_USER: ${NEO4J_USER}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD}
+    depends_on: []
