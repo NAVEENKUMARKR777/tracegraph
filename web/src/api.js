@@ -1,4 +1,7 @@
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+// Empty string means "same origin, relative /api path" — correct when the frontend is served
+// by the same Express process as the API (see the repo-root Dockerfile). Split deployments
+// (frontend and API on different hosts) set VITE_API_URL at build time to override this.
+const API_URL = import.meta.env.VITE_API_URL ?? "";
 
 export class ApiError extends Error {
   constructor(message, kind) {

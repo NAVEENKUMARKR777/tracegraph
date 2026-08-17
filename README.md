@@ -97,6 +97,7 @@ tracegraph/
 │       ├── useApi.js        Shared loading/error/success hook used by every page
 │       ├── components/      GraphView (force-directed), Loading/Empty/Error states, Nav
 │       └── pages/           Dashboard, Products, ProductDetail, Components, RecallImpact, Suppliers
+├── Dockerfile                Single-container production build (frontend bundled into the API image)
 ├── docker-compose.yml        Local dev stack (bundled Neo4j stands in for CognoDB)
 └── docker-compose.cognodb.yml  Override to point the stack at real CognoDB Cloud
 ```
@@ -197,18 +198,14 @@ It's idempotent (`MERGE` on stable ids) — safe to re-run. Pass `--wipe` to cle
 
 ## Deployment
 
-Deployed as two Railway services from this one repo, on Railway's [Railpack](https://railpack.com) builder. One important Railway quirk this repo works around: **Railway always prioritizes a literal `Dockerfile` at a service's root directory over any builder setting**, config-as-code included — so the frontend's dev-only Docker setup lives at `web/Dockerfile.dev` instead of `web/Dockerfile`, leaving Railpack free to build it natively (`npm run build` then `npm run start`, i.e. `vite preview`, which serves the SPA correctly on refresh/deep-link and listens on Railway's `$PORT`).
+Deployed as **one Railway service, one Dockerfile, one container**: the root-level `Dockerfile` builds the Vite frontend, then bundles its static output into the Express API image so a single process serves both the app and the API from the same origin. No CORS, no cross-service `VITE_API_URL` to wire up, no monorepo Root Directory setting to get wrong — the Dockerfile lives at the repo root and *is* the build context.
 
-1. **New Project → Deploy from GitHub repo** → select this repo. Railway creates one service; set its **Settings → Root Directory** to `server`. `server/Dockerfile` is the only Dockerfile there, so Railway builds it directly (production `CMD ["npm", "start"]`, listens on Railway's injected `$PORT`).
-   - **Variables:** `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` (your CognoDB Cloud credentials). Leave `CORS_ORIGIN` unset for now.
-   - **Settings → Networking → Generate Domain** — note this URL (e.g. `https://server-production-xxxx.up.railway.app`).
-2. In the same project, **+ New → GitHub Repo** (same repo again) for a second service. Set **Root Directory** to `web`. With no `Dockerfile` in that directory, Railpack auto-detects the Node/Vite app and runs `npm run start`.
-   - **Variables:** `VITE_API_URL` = the backend URL from step 1.
-   - **Generate Domain** — this is your live demo URL.
-3. Back on the **server** service, set `CORS_ORIGIN` to the frontend URL from step 2 and let it redeploy.
-4. Open the frontend URL and confirm the dashboard populates (no "can't reach API" banner). The CognoDB instance is already seeded — no need to re-run the seed script unless you want to reset it.
+1. **New Project → Deploy from GitHub repo** → select this repo. Railway auto-detects the root `Dockerfile` (pinned explicitly in `railway.json` too) — no Root Directory setting needed.
+2. **Variables:** `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` (your CognoDB Cloud credentials). Nothing else is required — `PORT` is injected by Railway and the app already reads it.
+3. **Settings → Networking → Generate Domain** — this is your live demo URL.
+4. Open it and confirm the dashboard populates. The CognoDB instance is already seeded — no need to re-run the seed script unless you want to reset it.
 
-Other hosts work the same way in spirit: any Node host (Render, Fly.io) for `server/` with the same three DB env vars + `CORS_ORIGIN`; any static host (Vercel, Netlify) for `web/`'s `npm run build` → `dist/` output with `VITE_API_URL` set at build time. `web/Dockerfile.prod` (nginx-based) is a container-hosting alternative for platforms that let you fix the listen port.
+Any other Docker-capable host (Fly.io, Render) works the same way: build the root `Dockerfile`, set the three DB env vars, done. For split frontend/backend hosting instead (e.g. Vercel for the SPA), set `VITE_API_URL` at the frontend's build time to override the same-origin default in `web/src/api.js`, and set `CORS_ORIGIN` on the API to the frontend's URL.
 
 **Live demo:** _add your hosted URL here after deploying._
 
