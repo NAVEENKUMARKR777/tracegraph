@@ -1,0 +1,9 @@
+# Build context is the repo root for both server/Dockerfile and web/Dockerfile.dev|.prod
+# (Railway's monorepo Root Directory setting locates the Dockerfile but does not scope the
+# build context to match, so every Dockerfile here uses repo-root-relative COPY paths and
+# this is the one .dockerignore Docker will actually read).
+**/node_modules
+**/dist
+.env
+.git
+docs
