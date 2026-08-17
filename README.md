@@ -197,8 +197,18 @@ It's idempotent (`MERGE` on stable ids) — safe to re-run. Pass `--wipe` to cle
 
 ## Deployment
 
-- **API (`server/`):** any Node host — Render, Fly.io, Railway. Set `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, `CORS_ORIGIN` (your frontend's URL) as environment variables.
-- **Web (`web/`):** deploy `web/` directly to Vercel or Netlify (`npm run build`, publish `dist/`) with `VITE_API_URL` set to your deployed API's URL. Or build `web/Dockerfile.prod` for container hosting.
+Deployed as two Railway services from this one repo (`railway.json` in each of `server/` and `web/` pins the builder so Railway doesn't have to guess):
+
+1. **New Project → Deploy from GitHub repo** → select this repo. Railway creates one service; set its **Settings → Root Directory** to `server`. It auto-detects `server/railway.json` and builds the existing `Dockerfile` (production `CMD ["npm", "start"]`, listens on Railway's injected `$PORT`).
+   - **Variables:** `NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD` (your CognoDB Cloud credentials). Leave `CORS_ORIGIN` unset for now.
+   - **Settings → Networking → Generate Domain** — note this URL (e.g. `https://server-production-xxxx.up.railway.app`).
+2. In the same project, **+ New → GitHub Repo** (same repo again) for a second service. Set **Root Directory** to `web`. It auto-detects `web/railway.json`, which pins the builder to **Nixpacks** (the repo also has a `web/Dockerfile`, but that one's dev-only — the pin keeps Railway from picking it by mistake) and runs `npm run start` (`vite preview`, which correctly serves the SPA on refresh/deep-link).
+   - **Variables:** `VITE_API_URL` = the backend URL from step 1.
+   - **Generate Domain** — this is your live demo URL.
+3. Back on the **server** service, set `CORS_ORIGIN` to the frontend URL from step 2 and let it redeploy.
+4. Open the frontend URL and confirm the dashboard populates (no "can't reach API" banner). The CognoDB instance is already seeded — no need to re-run the seed script unless you want to reset it.
+
+Other hosts work the same way in spirit: any Node host (Render, Fly.io) for `server/` with the same three DB env vars + `CORS_ORIGIN`; any static host (Vercel, Netlify) for `web/`'s `npm run build` → `dist/` output with `VITE_API_URL` set at build time.
 
 **Live demo:** _add your hosted URL here after deploying._
 
